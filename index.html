@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>သူငယ်ချင်းများအတွက် ဒါနန်းခရီးစဉ် (ဖေဖော်ဝါရီ ၂၀၂၆)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Sand -->
+    <!-- Application Structure Plan: The SPA uses a dashboard structure centered around a primary interactive toggle to switch between 'Plan A (SaPa)' and 'Plan B (Central VN)'. This was chosen over a static table to empower users to easily compare the two distinct travel options and understand the trade-offs. The itinerary is presented as a grid of daily cards for better scannability and mobile responsiveness. A summary chart visually compares the intensity of the two plans, aiding quick decision-making. -->
+    <!-- Visualization & Content Choices: 1. Main Itinerary -> Goal: Organize/Compare -> Method: Dynamically updated HTML cards -> Interaction: Content changes based on Plan A/B toggle -> Justification: Allows direct comparison of daily activities between plans. 2. Plan Comparison -> Goal: Compare -> Method: Chart.js Horizontal Bar Chart ('Travel Intensity') -> Interaction: Highlights the bar for the currently selected plan -> Justification: Provides a high-level visual summary of the core difference (effort vs. relaxation) between the two plans. 3. Availability Status -> Goal: Inform -> Method: Unicode icons (🌴, 💼, 🗓️) in HTML -> Interaction: Static display -> Justification: Quick, language-agnostic visual cue for the user's personal schedule. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Padauk', sans-serif;
+            background-color: #FDFBF5;
+        }
+        .plan-btn.active {
+            background-color: #C06C57;
+            color: #FFFFFF;
+            font-weight: bold;
+        }
+        .plan-btn.inactive {
+            background-color: #FFFFFF;
+            color: #C06C57;
+            border: 1px solid #C06C57;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 200px;
+            max-height: 250px;
+        }
+        .availability-icon {
+            font-size: 1.5rem;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-[#4A4A4A]">ဒါနန်းခရီးစဉ် အစီအစဉ်</h1>
+            <p class="text-lg text-gray-600 mt-2">ဖေဖော်ဝါရီ ၁၀ - ၁၉, ၂၀၂၆</p>
+        </header>
+
+        <section id="plan-selector" class="mb-8">
+            <div class="text-center mb-4">
+                <h2 class="text-2xl font-bold text-[#4A4A4A]">ခရီးစဉ်ပုံစံကို ရွေးချယ်ပါ</h2>
+                <p class="text-gray-600 mt-1">သင်တို့ရဲ့ စိတ်ကြိုက်ခရီးစဉ်ကို ရွေးချယ်ပြီး နေ့စဉ် activity များကို နှိုင်းယှဉ်ကြည့်ရှုနိုင်ပါတယ်။</p>
+            </div>
+            <div class="flex justify-center space-x-4 mb-8">
+                <button id="plan-b-btn" class="plan-btn active px-6 py-3 rounded-full transition-all duration-300">Plan B: ဒါနန်းနှင့်အနီးတဝိုက်</button>
+                <button id="plan-a-btn" class="plan-btn inactive px-6 py-3 rounded-full transition-all duration-300">Plan A: SaPa ခရီးစဉ်</button>
+            </div>
+            <div class="chart-container">
+                <canvas id="planComparisonChart"></canvas>
+            </div>
+        </section>
+
+        <main id="itinerary" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        </main>
+        
+        <section id="other-activities" class="mt-12 bg-white p-6 rounded-2xl shadow-lg">
+            <h2 class="text-2xl font-bold text-center text-[#4A4A4A] mb-6">အခြားလုပ်ဆောင်နိုင်သည့် Activity များနှင့် အကြံပြုချက်များ</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold text-[#C06C57] mb-3">အစားအသောက်</h3>
+                    <ul class="space-y-2 list-disc list-inside text-gray-700">
+                        <li><strong>Mì Quảng:</strong> ဒါနန်းရဲ့ နာမည်ကြီး ခေါက်ဆွဲ။</li>
+                        <li><strong>Bánh xèo:</strong> ဗီယက်နမ် ပန်ကိတ်။</li>
+                        <li><strong>Seafood:</strong> ကမ်းခြေတစ်လျှောက်တွင် လတ်ဆတ်သော ပင်လယ်စာဆိုင်များစွာ ရှိသည်။</li>
+                        <li><strong>Bún chả cá:</strong> ငါးဖယ်လုံး ခေါက်ဆွဲခြောက်။</li>
+                        <li><strong>Cà phê sữa đá:</strong> ဗီယက်နမ် နို့ข้นစပ် ကော်ဖီအေး။</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold text-[#C06C57] mb-3">လှုပ်ရှားမှုများ</h3>
+                    <ul class="space-y-2 list-disc list-inside text-gray-700">
+                        <li><strong>Cooking Class:</strong> ဗီယက်နမ်အစားအစာ ချက်ပြုတ်နည်းသင်တန်း တက်ရောက်ခြင်း။</li>
+                        <li><strong>Spa & Massage:</strong> ခရီးပန်းလာလျှင် အနားယူရန် အကောင်းဆုံးဖြစ်သည်။</li>
+                        <li><strong>Aodai Studio:</strong> ဗီယက်နမ်ရိုးရာဝတ်စုံ (Ao Dai) ဖြင့် အမှတ်တရ ဓာတ်ပုံရိုက်ကူးခြင်း။</li>
+                        <li><strong>Helio Night Market:</strong> ညပိုင်းတွင် အစားအသောက်မျိုးစုံနှင့် ပျော်ပွဲရွှင်ပွဲများ ရှိသော ညဈေး။</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+        
+    </div>
+
+    <script>
+        const itineraryData = {
+            "2026-02-10": { day: "အင်္ဂါ", availability: { type: "arrival", icon: "✈️", text: "သူငယ်ချင်းများ ရောက်ရှိ" }, planA: "ဟိုတယ် Check-in ဝင်ပြီး အနားယူပါ။ ညနေပိုင်းတွင် ကြိုဆိုညစာ အတူစားပါ။", planB: "ဟိုတယ် Check-in ဝင်ပြီး အနားယူပါ။ ညနေပိုင်းတွင် ကြိုဆိုညစာ အတူစားပါ။" },
+            "2026-02-11": { day: "ဗုဒ္ဓဟူး", availability: { type: "partial", icon: "💼", text: "မနက်/ညနေ အား" }, planA: "<b>မနက်:</b> Marble Mountains တောင်တက်ခြင်း။ <br><b>ညနေ:</b> Lady Buddha တွင် နေဝင်ချိန်ကြည့်ရှုခြင်း။ <br><b>ည:</b> My Khe ကမ်းခြေတွင် ပင်လယ်စာစားခြင်း။", planB: "<b>မနက်:</b> Marble Mountains တောင်တက်ခြင်း။ <br><b>ညနေ:</b> Lady Buddha တွင် နေဝင်ချိန်ကြည့်ရှုခြင်း။ <br><b>ည:</b> My Khe ကမ်းခြေတွင် ပင်လယ်စာစားခြင်း။" },
+            "2026-02-12": { day: "ကြာသပတေး", availability: { type: "partial", icon: "💼", text: "မနက်/ညနေ အား" }, planA: "<b>နေ့လည်:</b> သူငယ်ချင်းများ ဒါနန်းမြို့ထဲ လည်ပတ် (Han Market, Da Nang Cathedral) <br><b>ညနေမှစ၍:</b> <b>Hoi An</b> ရှေးဟောင်းမြို့သို့ သွားရောက်လည်ပတ်ခြင်း၊ မီးပုံးများဖြင့် လှပသော မြစ်ထဲတွင် လှေစီးခြင်း။", planB: "<b>နေ့လည်:</b> သူငယ်ချင်းများ ဒါနန်းမြို့ထဲ လည်ပတ် (Han Market, Da Nang Cathedral) <br><b>ညနေမှစ၍:</b> <b>Hoi An</b> ရှေးဟောင်းမြို့သို့ သွားရောက်လည်ပတ်ခြင်း၊ မီးပုံးများဖြင့် လှပသော မြစ်ထဲတွင် လှေစီးခြင်း။" },
+            "2026-02-13": { day: "သောကြာ", availability: { type: "leave", icon: "🌴", text: "ခွင့်ရက် (တစ်နေ့တာ)" }, planA: "<b>တစ်နေ့တာ:</b> <b>Ba Na Hills</b> နှင့် Golden Bridge သို့ သွားရောက်လည်ပတ်ခြင်း။", planB: "<b>တစ်နေ့တာ:</b> <b>Ba Na Hills</b> နှင့် Golden Bridge သို့ သွားရောက်လည်ပတ်ခြင်း။" },
+            "2026-02-14": { day: "စနေ", availability: { type: "weekend", icon: "🗓️", text: "ပိတ်ရက်" }, planA: "ဒါနန်းမှ ဟနွိုင်းသို့ လေယာဉ်ဖြင့် ထွက်ခွာပြီး SaPa သို့ ညဘက် sleeper bus/train ဖြင့် ဆက်လက်ထွက်ခွာ။ (ခရီးရှည်)", planB: "<b>My Son Sanctuary</b> (ရှေးဟောင်း Cham ဘုရားကျောင်းများ) သို့ သွားရောက်လည်ပတ်ခြင်း။ <br><b>ည:</b> Dragon Bridge မီး/ရေပန်းပွဲ ကြည့်ရှုခြင်း။" },
+            "2026-02-15": { day: "တနင်္ဂနွေ", availability: { type: "weekend", icon: "🗓️", text: "ပိတ်ရက်" }, planA: "<b>SaPa တွင် လည်ပတ်</b> (ဥပမာ: Cat Cat Village, Fansipan တောင်တက်ခြင်း)။", planB: "<b>Hai Van Pass</b> သို့ ဆိုင်ကယ် သို့မဟုတ် ကားဖြင့် သွားရောက်ပြီး ရှုခင်းများကြည့်ရှုခြင်း။ Lang Co Beach တွင် နေ့လည်စာ စားသုံးခြင်း။" },
+            "2026-02-16": { day: "တနင်္လာ", availability: { type: "leave", icon: "🌴", text: "ခွင့်ရက် (တစ်နေ့တာ)" }, planA: "SaPa မှ ဟနွိုင်းသို့ ပြန်လာပြီး ဒါနန်းသို့ လေယာဉ်ဖြင့် ပြန်လာ။ (ခရီးရှည်)", planB: "<b>Hue မြို့သို့ တစ်နေ့တာ ခရီးစဉ်</b> (Imperial City, Thien Mu Pagoda, Khai Dinh Tomb)။" },
+            "2026-02-17": { day: "အင်္ဂါ", availability: { type: "partial", icon: "💼", text: "မနက်/ညနေ အား" }, planA: "ဒါနန်းတွင် အနားယူအပန်းဖြေခြင်း။ ခရီးပန်းနွမ်းနယ်မှုများ ဖြေဖျောက်ရန် Spa သွားခြင်း။", planB: "အနားယူအပန်းဖြေခြင်း။ Spa သွားခြင်း၊ ဗီယက်နမ် ချက်ပြုတ်နည်း သင်တန်းတက်ခြင်း (Cooking Class) သို့မဟုတ် ကမ်းခြေတွင် အနားယူခြင်း။" },
+            "2026-02-18": { day: "ဗုဒ္ဓဟူး", availability: { type: "partial", icon: "💼", text: "မနက်/ညနေ အား" }, planA: "<b>မနက်:</b> Son Tra ကျွန်းဆွယ်ကို တစ်ပတ်ပတ်လည်ခြင်း။ <br><b>ည:</b> ညဈေးတန်း (Night Market) လည်ပတ်ခြင်း။", planB: "<b>မနက်:</b> Son Tra ကျွန်းဆွယ်ကို တစ်ပတ်ပတ်လည်ခြင်း။ <br><b>ညနေ:</b> My Khe ကမ်းခြေတွင် ရေကစားခြင်း၊ အပန်းဖြေခြင်း။" },
+            "2026-02-19": { day: "ကြာသပတေး", availability: { type: "leave", icon: "🌴", text: "ခွင့်ရက် (တစ်နေ့တာ)" }, planA: "လက်ဆောင်ပစ္စည်းများ ဝယ်ယူခြင်း (Han Market)။ နေ့လည်စာ အတူစားပြီး <b>လေဆိပ်သို့ ပို့ဆောင်ပေးခြင်း</b>။", planB: "လက်ဆောင်ပစ္စည်းများ ဝယ်ယူခြင်း (Han Market)။ နေ့လည်စာ အတူစားပြီး <b>လေဆိပ်သို့ ပို့ဆောင်ပေးခြင်း</b>။" }
+        };
+
+        let currentPlan = 'B';
+        const itineraryContainer = document.getElementById('itinerary');
+        const planABtn = document.getElementById('plan-a-btn');
+        const planBBtn = document.getElementById('plan-b-btn');
+
+        function renderItinerary() {
+            itineraryContainer.innerHTML = '';
+            Object.entries(itineraryData).forEach(([date, data]) => {
+                const planText = currentPlan === 'A' ? data.planA : data.planB;
+                const dateObj = new Date(date);
+                const dayOfMonth = dateObj.getDate();
+
+                const card = `
+                <div class="bg-white rounded-2xl shadow-lg p-5 flex flex-col transition-all duration-300 hover:shadow-xl hover:-translate-y-1">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <p class="font-bold text-lg text-[#C06C57]">${dayOfMonth} Feb</p>
+                            <p class="text-gray-500">${data.day}</p>
+                        </div>
+                        <div class="text-right">
+                             <span class="availability-icon" title="${data.availability.text}">${data.availability.icon}</span>
+                            <p class="text-xs text-gray-500">${data.availability.text}</p>
+                        </div>
+                    </div>
+                    <div class="plan-details text-gray-700 text-sm flex-grow">
+                        ${planText}
+                    </div>
+                </div>
+                `;
+                itineraryContainer.insertAdjacentHTML('beforeend', card);
+            });
+        }
+
+        function updatePlanSelection() {
+            if (currentPlan === 'A') {
+                planABtn.classList.add('active');
+                planABtn.classList.remove('inactive');
+                planBBtn.classList.add('inactive');
+                planBBtn.classList.remove('active');
+            } else {
+                planBBtn.classList.add('active');
+                planBBtn.classList.remove('inactive');
+                planABtn.classList.add('inactive');
+                planABtn.classList.remove('active');
+            }
+            renderItinerary();
+            updateChart();
+        }
+
+        planABtn.addEventListener('click', () => {
+            currentPlan = 'A';
+            updatePlanSelection();
+        });
+
+        planBBtn.addEventListener('click', () => {
+            currentPlan = 'B';
+            updatePlanSelection();
+        });
+
+        const ctx = document.getElementById('planComparisonChart').getContext('2d');
+        const planChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['ခရီးသွားနှုန်း/ပင်ပန်းမှု', 'အပန်းဖြေ/အေးဆေးမှု'],
+                datasets: [
+                    {
+                        label: 'Plan A: SaPa',
+                        data: [9, 3],
+                        backgroundColor: '#E59885',
+                        borderColor: '#C06C57',
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Plan B: Central VN',
+                        data: [5, 8],
+                        backgroundColor: '#8AB3A3',
+                        borderColor: '#5F8E7E',
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Plan A နှင့် Plan B နှိုင်းယှဉ်ချက်',
+                        font: { size: 16, family: 'Padauk' }
+                    },
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                           font: { family: 'Padauk' }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        max: 10,
+                        ticks: {
+                           font: { family: 'Padauk' }
+                        }
+                    },
+                    y: {
+                        ticks: {
+                           font: { family: 'Padauk' }
+                        }
+                    }
+                }
+            }
+        });
+
+        function updateChart() {
+            planChart.data.datasets[0].backgroundColor = currentPlan === 'A' ? '#C06C57' : '#E59885';
+            planChart.data.datasets[1].backgroundColor = currentPlan === 'B' ? '#5F8E7E' : '#8AB3A3';
+            planChart.update();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updatePlanSelection();
+        });
+
+    </script>
+</body>
+</html>
